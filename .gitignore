@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Environment & Secrets
+.env
+.env.local
+config/gdrive-service-account.json
+
+# Runtime storage (client photos, QR codes, and settings.json with R2 secret keys)
+storage/
+tether-inbox/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

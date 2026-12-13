@@ -1,0 +1,45 @@
+{
+  "canvas": {
+    "width": 1200,
+    "height": 3600,
+    "background": "#0A1628"
+  },
+  "frames": [
+    {
+      "id": "navy-gold",
+      "name": "Royal Navy & Gold",
+      "subtitle": "Elegan Natal Klasik",
+      "file": "frame-1-navy-gold.png",
+      "accent": "#EAB308",
+      "slots": [
+        { "x": 110, "y": 240, "width": 980, "height": 840 },
+        { "x": 110, "y": 1170, "width": 980, "height": 840 },
+        { "x": 110, "y": 2100, "width": 980, "height": 840 }
+      ]
+    },
+    {
+      "id": "winter-frost",
+      "name": "Winter Frost & Silver",
+      "subtitle": "Nuansa Salju & Biru Es",
+      "file": "frame-2-winter-frost.png",
+      "accent": "#7DD3FC",
+      "slots": [
+        { "x": 110, "y": 240, "width": 980, "height": 840 },
+        { "x": 110, "y": 1170, "width": 980, "height": 840 },
+        { "x": 110, "y": 2100, "width": 980, "height": 840 }
+      ]
+    },
+    {
+      "id": "festive-holly",
+      "name": "Midnight Holly & Lights",
+      "subtitle": "Hangat & Meriah",
+      "file": "frame-3-festive-holly.png",
+      "accent": "#F87171",
+      "slots": [
+        { "x": 110, "y": 240, "width": 980, "height": 840 },
+        { "x": 110, "y": 1170, "width": 980, "height": 840 },
+        { "x": 110, "y": 2100, "width": 980, "height": 840 }
+      ]
+    }
+  ]
+}

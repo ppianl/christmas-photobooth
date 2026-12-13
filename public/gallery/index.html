@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galeri Foto Natal Anda</title>
+  <style>
+    :root {
+      --navy-950: #050d1a;
+      --navy-900: #0a1628;
+      --navy-800: #112444;
+      --gold: #facc15;
+      --frost: #7dd3fc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at top, #183462 0%, #0a1628 55%, #050d1a 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #fde047;
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    h1 {
+      margin: 12px 0 6px;
+      font-size: 24px;
+    }
+    .subtitle {
+      margin: 0 0 22px;
+      color: #94a3b8;
+      font-size: 14px;
+    }
+    .card {
+      background: rgba(17, 36, 68, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 22px;
+      padding: 20px;
+      margin-bottom: 22px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+    }
+    .strip-img {
+      width: 100%;
+      max-width: 280px;
+      border-radius: 14px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      background: linear-gradient(135deg, #facc15, #eab308);
+      color: #071121;
+    }
+    .btn.secondary {
+      background: #1b386b;
+      color: #f8fafc;
+      border: 1px solid rgba(125, 211, 252, 0.35);
+    }
+    .photos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+    }
+    .photo-card {
+      background: rgba(10, 22, 40, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 16px;
+      padding: 10px;
+    }
+    .photo-card img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .btn-sm {
+      display: block;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      background: #1b386b;
+      color: #e2e8f0;
+      border: 1px solid rgba(125, 211, 252, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <span class="badge" id="tokenBadge">MEMUAT...</span>
+    <h1 id="eventTitle">Christmas Photo Booth</h1>
+    <p class="subtitle" id="eventSubtitle">Folder foto privat Anda — hanya dapat diakses melalui QR sesi ini.</p>
+
+    <div class="card" id="stripCard" style="display:none;">
+      <img id="stripImg" class="strip-img" alt="Photo Strip" />
+      <div class="actions">
+        <a id="btnDownloadStrip" class="btn" download>⬇️ Download Photo Strip (HD)</a>
+        <a id="btnDownloadZip" class="btn secondary">📦 Download Semua (ZIP)</a>
+      </div>
+    </div>
+
+    <h3 style="margin:0 0 12px; color:#bae6fd;">Foto Satuan (Resolusi Asli DSLR)</h3>
+    <div class="photos-grid" id="photosGrid"></div>
+  </div>
+
+  <script>
+    (async function () {
+      const parts = window.location.pathname.split('/').filter(Boolean);
+      const token = parts[parts.length - 1];
+      try {
+        const res = await fetch(`/api/gallery/${encodeURIComponent(token)}`);
+        if (!res.ok) throw new Error('Sesi tidak ditemukan');
+        const data = await res.json();
+
+        document.getElementById('tokenBadge').textContent = `SESI PRIVAT • ${data.token}`;
+        document.getElementById('eventTitle').textContent = data.eventTitle || 'Christmas Photo Booth';
+        document.getElementById('eventSubtitle').textContent = data.eventSubtitle || 'Terima kasih sudah merayakan Natal bersama kami!';
+
+        if (data.stripFile) {
+          document.getElementById('stripCard').style.display = 'block';
+          document.getElementById('stripImg').src = data.stripPreviewUrl || data.stripUrl;
+          document.getElementById('btnDownloadStrip').href = `/api/gallery/${data.token}/download/strip/${data.stripFile}`;
+          document.getElementById('btnDownloadZip').href = `/api/gallery/${data.token}/zip`;
+        }
+
+        const grid = document.getElementById('photosGrid');
+        if (!data.photos.length) {
+          grid.innerHTML = '<p style="color:#94a3b8;">Belum ada foto di sesi ini.</p>';
+        } else {
+          grid.innerHTML = data.photos.map((p) => `
+            <div class="photo-card">
+              <img src="${p.thumbUrl || p.url}" alt="Foto ${p.index}" />
+              <a class="btn-sm" href="/api/gallery/${data.token}/download/raw/${p.filename}" download>⬇️ Simpan Foto #${p.index}</a>
+            </div>
+          `).join('');
+        }
+      } catch (err) {
+        document.body.innerHTML = `<div class="container"><h1>Sesi Tidak Ditemukan</h1><p>${err.message}</p></div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

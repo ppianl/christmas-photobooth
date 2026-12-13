@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Christmas Photo Booth — Operator Dashboard</title>
+  <link rel="stylesheet" href="/operator/styles.css" />
+</head>
+<body>
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">★</div>
+        <div>
+          <h1 id="hdrEventTitle">Christmas Celebration Photo Booth</h1>
+          <p>Operator Control Center • Navy Edition • 1 QR = 1 Client</p>
+        </div>
+      </div>
+
+      <div class="status-pills">
+        <span class="pill" title="Status Folder Tethering DSLR">
+          <span class="dot ok" id="dotWatcher"></span>
+          <span id="lblWatcher">DSLR Watcher Aktif</span>
+        </span>
+        <span class="pill" title="Tablet Kiosk Terhubung">
+          <span class="dot" id="dotKiosk"></span>
+          <span id="lblKiosk">0 Tablet Terhubung</span>
+        </span>
+        <span class="pill" title="Mode Distribusi QR">
+          <span class="dot warn"></span>
+          <span id="lblDistMode">Mode: Local Hotspot</span>
+        </span>
+        <button class="btn btn-sm" id="btnCopyKiosk">📋 URL Tablet</button>
+        <a class="btn btn-sm" href="/kiosk" target="_blank">📱 Buka Layar Tablet</a>
+        <button class="btn btn-sm" id="btnOpenSettings">⚙️ Pengaturan</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- LEFT COLUMN: ACTIVE SESSION & WORKFLOW -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">🎄 Kontrol Sesi Aktif</h2>
+          <span class="pill" id="lblServerIp">IP: -</span>
+        </div>
+
+        <div class="action-bar">
+          <button class="btn btn-gold" id="btnNewSession">✨ Sesi Baru (Token Unik)</button>
+          <button class="btn" id="btnSimulateShot" disabled>📸 Simulasi Jepret DSLR</button>
+          <label class="btn" id="lblManualUpload" style="cursor:pointer;">
+            ⬆️ Upload Foto Manual
+            <input type="file" id="fileManualUpload" accept="image/*" hidden />
+          </label>
+          <button class="btn btn-danger" id="btnResetSession">↺ Reset Kiosk</button>
+        </div>
+
+        <div class="session-hero">
+          <div>
+            <div style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#94a3b8;">ID Sesi & Folder Privat</div>
+            <div class="token-display" id="activeToken">BELUM ADA SESI</div>
+          </div>
+          <div style="text-align:right;">
+            <span class="state-badge" id="activeStateBadge">IDLE — MENUNGGU SESI BARU</span>
+            <div style="font-size:12px; color:#94a3b8; margin-top:6px;" id="activePhotoCounter">Foto masuk: 0 / 3</div>
+          </div>
+        </div>
+
+        <div class="stepper" id="stepper">
+          <div class="step-item" data-step="1">1. Sesi & Token</div>
+          <div class="step-item" data-step="2">2. Foto DSLR (3x)</div>
+          <div class="step-item" data-step="3">3. Klien Pilih Frame</div>
+          <div class="step-item" data-step="4">4. Compositing & Upload</div>
+          <div class="step-item" data-step="5">5. QR Klien Siap</div>
+        </div>
+
+        <div class="photo-slots" id="photoSlots">
+          <div class="slot-card">Menunggu Foto 1...</div>
+          <div class="slot-card">Menunggu Foto 2...</div>
+          <div class="slot-card">Menunggu Foto 3...</div>
+        </div>
+
+        <!-- Frame Selection Monitor / Operator Override -->
+        <div id="frameOverrideSection" style="display:none; margin-bottom:18px;">
+          <div class="info-box" style="border-color:rgba(250,204,21,0.4); color:#fef08a;">
+            ⏳ <strong>3 foto lengkap!</strong> Layar Tablet otomatis menampilkan pilihan frame kepada klien. Operator juga dapat memilihkan langsung di bawah jika perlu:
+          </div>
+          <div class="frame-override-grid" id="frameOverrideGrid"></div>
+        </div>
+
+        <!-- Final Output & QR Preview -->
+        <div id="resultSection" style="display:none;">
+          <div class="result-panel">
+            <div>
+              <img id="resultStripImg" class="strip-thumb" alt="Strip Hasil" />
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <strong style="font-size:15px; color:#34d399;">✅ Hasil Strip & QR Siap</strong>
+                <span class="pill" id="resultCloudBadge">-</span>
+              </div>
+              <div class="qr-box">
+                <img id="resultQrImg" alt="QR Code Klien" />
+                <div style="flex:1; min-width:200px;">
+                  <div class="info-box" style="margin-bottom:10px;">
+                    <div><strong>Link Privat Klien:</strong></div>
+                    <code id="resultShareUrl">-</code>
+                    <div id="resultCloudError" style="color:#fb7185; margin-top:6px; display:none;"></div>
+                  </div>
+                  <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <a id="btnOpenGallery" class="btn btn-sm" target="_blank">🔗 Buka Galeri</a>
+                    <a id="btnDownloadStrip" class="btn btn-sm" download>⬇️ Download Strip</a>
+                    <button id="btnRetryUpload" class="btn btn-sm" style="display:none;">☁️ Retry Upload Cloud</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: TETHER INFO & SESSION HISTORY -->
+      <aside style="display:flex; flex-direction:column; gap:20px;">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">🔌 Koneksi Perangkat</h2>
+          </div>
+          <div class="info-box">
+            <div><strong>Folder Tethering DSLR (USB):</strong></div>
+            <code id="lblWatchDir">-</code>
+            <div style="margin-top:6px; color:#94a3b8;">Arahkan software tethering (digiCamControl / EOS Utility / Nikon) ke folder ini. Foto JPG yang masuk otomatis ditarik dalam &lt; 1 detik.</div>
+          </div>
+          <div class="info-box" style="margin-bottom:0;">
+            <div><strong>Alamat Kiosk Tablet (Wi-Fi yang sama):</strong></div>
+            <code id="lblKioskUrl">-</code>
+            <div style="margin-top:6px; color:#94a3b8;">Tips: Tap logo ★ di pojok kiri atas Tablet 5x untuk membuka tombol rahasia Sesi Baru / Reset.</div>
+          </div>
+        </div>
+
+        <div class="card" style="flex:1;">
+          <div class="card-header">
+            <h2 class="card-title">🗂️ Riwayat Sesi Hari Ini</h2>
+            <button class="btn btn-sm" id="btnRefreshHistory">↻ Refresh</button>
+          </div>
+          <div class="history-list" id="historyList">
+            <div style="color:#94a3b8; font-size:13px;">Belum ada riwayat sesi.</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 class="card-title">⚙️ Pengaturan Server & Distribusi QR</h2>
+        <button class="btn btn-sm" id="btnCloseSettings">✕ Tutup</button>
+      </div>
+
+      <div class="form-group">
+        <label>Judul Acara Natal</label>
+        <input type="text" id="setEventTitle" />
+      </div>
+
+      <div class="form-group">
+        <label>Folder Watch Tethering DSLR (Laptop)</label>
+        <input type="text" id="setWatchDir" />
+      </div>
+
+      <div class="form-group">
+        <label>PIN Tombol Rahasia Tablet (kosongkan jika tanpa PIN)</label>
+        <input type="text" id="setTabletPin" placeholder="contoh: 2512" />
+      </div>
+
+      <label style="display:block; font-size:12px; font-weight:700; color:#bae6fd; margin:16px 0 8px;">Pilih Skema Distribusi QR ("1 QR = 1 Client")</label>
+      <div class="mode-tabs" id="modeTabs">
+        <button type="button" class="mode-tab" data-mode="local">Opsi B: Offline Local Hotspot</button>
+        <button type="button" class="mode-tab" data-mode="gdrive">Opsi A: Google Drive API</button>
+        <button type="button" class="mode-tab" data-mode="r2">Opsi A: Cloudflare R2</button>
+      </div>
+
+      <!-- LOCAL MODE SETTINGS -->
+      <div id="panelModeLocal">
+        <div class="form-group">
+          <label>IP Address Laptop di Jaringan Wi-Fi / Mobile Hotspot</label>
+          <select id="setLocalIp"></select>
+        </div>
+        <div class="form-group">
+          <label>Nama Wi-Fi Hotspot (ditampilkan di Tablet untuk panduan klien)</label>
+          <input type="text" id="setHotspotSsid" placeholder="Natal-PhotoBooth" />
+        </div>
+        <div class="form-group">
+          <label>Password Wi-Fi Hotspot (opsional)</label>
+          <input type="text" id="setHotspotPass" placeholder="Kosongkan jika tanpa password" />
+        </div>
+      </div>
+
+      <!-- GDRIVE MODE SETTINGS -->
+      <div id="panelModeGdrive" style="display:none;">
+        <div class="info-box">
+          Buat <strong>Service Account</strong> di Google Cloud Console, aktifkan Google Drive API, simpan file JSON ke <code>config/gdrive-service-account.json</code>, lalu share folder tujuan Drive ke email Service Account (Editor).
+        </div>
+        <div class="form-group">
+          <label>Google Drive Parent Folder ID</label>
+          <input type="text" id="setGdriveFolderId" placeholder="1AbCdEfGhIjKlMnOp..." />
+        </div>
+        <div class="form-group">
+          <label>Path File JSON Service Account</label>
+          <input type="text" id="setGdriveKeyPath" placeholder="./config/gdrive-service-account.json" />
+        </div>
+      </div>
+
+      <!-- R2 MODE SETTINGS -->
+      <div id="panelModeR2" style="display:none;">
+        <div class="form-group">
+          <label>Cloudflare Account ID</label>
+          <input type="text" id="setR2AccountId" />
+        </div>
+        <div class="form-group">
+          <label>R2 Access Key ID</label>
+          <input type="text" id="setR2AccessKey" />
+        </div>
+        <div class="form-group">
+          <label>R2 Secret Access Key (biarkan kosong jika tidak diubah)</label>
+          <input type="password" id="setR2SecretKey" placeholder="••••••••" />
+        </div>
+        <div class="form-group">
+          <label>R2 Bucket Name</label>
+          <input type="text" id="setR2Bucket" />
+        </div>
+        <div class="form-group">
+          <label>R2 Public Base URL (Custom Domain / r2.dev)</label>
+          <input type="text" id="setR2PublicUrl" placeholder="https://photos.domainanda.com" />
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; gap:10px; margin-top:18px; flex-wrap:wrap;">
+        <button type="button" class="btn" id="btnTestCloud">🔍 Tes Koneksi Distribusi</button>
+        <button type="button" class="btn btn-gold" id="btnSaveSettings">💾 Simpan Pengaturan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/operator/app.js"></script>
+</body>
+</html>

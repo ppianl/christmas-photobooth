@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Christmas Photo Booth — Tablet Kiosk</title>
+  <link rel="stylesheet" href="/kiosk/styles.css" />
+</head>
+<body>
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="kiosk-root">
+    <header class="kiosk-header">
+      <div class="hidden-trigger" id="hiddenTrigger" title="Tap 5x untuk Menu Operator">
+        <span class="star">★</span>
+        <span id="kioskEventTitle">Christmas Photo Booth</span>
+      </div>
+
+      <div class="header-right">
+        <span class="token-pill" id="kioskTokenBadge" style="display:none;">PB-XXXXXX</span>
+        <button class="fs-btn" id="btnFullscreen">⛶ Fullscreen</button>
+      </div>
+    </header>
+
+    <!-- 1. IDLE -->
+    <section class="screen active" id="screenIdle">
+      <div class="idle-card">
+        <div class="idle-ornament">🎄✨</div>
+        <h1 id="idleTitle">Christmas Celebration Photo Booth</h1>
+        <p id="idleSubtitle">Abadikan momen sukacita Natal bersama keluarga dan sahabat. Silakan bersiap di depan kamera DSLR!</p>
+        <div class="idle-pulse">
+          <span>❄️</span>
+          <span>Menunggu Operator Memulai Sesi Foto...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. CAPTURING -->
+    <section class="screen" id="screenCapturing">
+      <div class="capture-title">
+        <h2>📸 Berpose di Depan Kamera!</h2>
+        <p id="captureProgressText">Foto masuk: 0 dari 3 — Silakan tersenyum!</p>
+      </div>
+      <div class="capture-grid" id="captureGrid"></div>
+    </section>
+
+    <!-- 3. CHOOSE FRAME -->
+    <section class="screen" id="screenChooseFrame">
+      <div class="choose-header">
+        <h2>✨ Pilih Frame Strip Favorit Anda</h2>
+        <p>Ketuk salah satu desain di bawah ini untuk memproses foto & QR Code</p>
+      </div>
+      <div class="frames-grid" id="framesGrid"></div>
+    </section>
+
+    <!-- 4. PROCESSING -->
+    <section class="screen" id="screenProcessing">
+      <div class="idle-card" style="max-width:520px;">
+        <div class="spinner-ring"></div>
+        <h2 style="margin:0 0 8px;">Menyiapkan Foto & QR Privat...</h2>
+        <p style="margin:0;">Sedang menggabungkan foto ke frame Natal dan menyiapkan tautan unduhan khusus sesi Anda.</p>
+      </div>
+    </section>
+
+    <!-- 5. READY QR -->
+    <section class="screen" id="screenReadyQr">
+      <div class="qr-ready-grid">
+        <div>
+          <img id="kioskFinalStrip" class="final-strip-preview" alt="Hasil Photo Strip" />
+        </div>
+        <div class="qr-panel">
+          <span class="token-pill" id="qrTokenLabel">SESI PB-XXXXXX</span>
+          <h2 style="margin:0; font-size:28px;">Pindai QR Code untuk Unduh Foto</h2>
+          <div class="qr-card-white">
+            <img id="kioskQrImg" alt="QR Code Unduh Foto" />
+          </div>
+          <div class="wifi-hint" id="qrModeHint"></div>
+          <button class="btn-finish" id="btnClientFinish">✓ Selesai & Tutup (Klien Berikutnya)</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- HIDDEN OPERATOR MODAL (Tap logo 5x) -->
+  <div class="modal-backdrop" id="operatorModal">
+    <div class="modal-box">
+      <h3 style="margin:0 0 6px; color:#facc15;">🔐 Menu Operator Tersembunyi</h3>
+      <p style="margin:0 0 16px; font-size:13px; color:#94a3b8;">Kontrol cepat sesi dari Tablet</p>
+
+      <div id="pinGate">
+        <input type="password" id="pinInput" inputmode="numeric" placeholder="PIN" />
+        <div class="modal-actions">
+          <button class="modal-btn gold" id="btnVerifyPin">Buka Menu</button>
+          <button class="modal-btn" id="btnCloseOpModal1">Batal</button>
+        </div>
+      </div>
+
+      <div id="opActions" style="display:none;">
+        <div class="modal-actions">
+          <button class="modal-btn gold" id="btnTabNewSession">✨ Buat Sesi Baru</button>
+          <button class="modal-btn" id="btnTabSimShot">📸 Simulasi Jepret DSLR</button>
+          <button class="modal-btn" id="btnTabFullscreen">⛶ Toggle Fullscreen</button>
+          <button class="modal-btn danger" id="btnTabReset">↺ Reset Kiosk ke Standby</button>
+          <button class="modal-btn" id="btnCloseOpModal2">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/kiosk/app.js"></script>
+</body>
+</html>
